@@ -5,8 +5,10 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="라이선스: MIT"></a>
-  <img src="https://img.shields.io/badge/platform-macOS-lightgrey" alt="플랫폼: macOS">
+  <a href="https://github.com/diopterme/gpstag/releases/latest"><img src="https://img.shields.io/github/v/release/diopterme/gpstag" alt="최신 버전"></a>
+  <a href="https://github.com/diopterme/gpstag/releases"><img src="https://img.shields.io/github/downloads/diopterme/gpstag/total" alt="내려받기 수"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/diopterme/gpstag" alt="라이선스: MIT"></a>
+  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey" alt="플랫폼: macOS | Linux | Windows">
 </p>
 
 ```
@@ -35,27 +37,71 @@
 
 ## 설치
 
-macOS에서 시험했습니다. Linux와 Windows는 지원할 예정이지만 아직 시험하지 않았습니다.
+### Homebrew (macOS, Linux)
 
-### 1. ExifTool
+[Homebrew](https://brew.sh)가 있으면 이 방법을 권장합니다. 파일을 읽고 쓰는 데 필요한 [ExifTool](https://exiftool.org)도 함께 설치됩니다.
 
-gpstag는 [ExifTool](https://exiftool.org)로 파일을 읽고 씁니다. 먼저 설치하세요.
+```sh
+brew install diopterme/tap/gpstag
+```
+
+### ExifTool
+
+Homebrew로 gpstag를 설치하지 않는다면 ExifTool을 먼저 설치합니다.
 
 | 운영체제 | 설치 |
 |---|---|
-| macOS | `brew install exiftool` |
+| macOS | [exiftool.org](https://exiftool.org)의 macOS 패키지 |
 | Debian, Ubuntu | `sudo apt install libimage-exiftool-perl` |
-| Windows | [exiftool.org](https://exiftool.org)에서 설치하고 `PATH`에 추가 |
+| Windows | [exiftool.org](https://exiftool.org)에서 받아 `exiftool.exe`로 이름을 바꾸고 `PATH`에 추가 |
 
-### 2. gpstag
+### 직접 내려받기 (macOS, Linux)
 
-최신 안정 버전의 [Rust](https://rustup.rs)가 필요합니다.
+아래에서 컴퓨터에 맞는 파일 이름을 고릅니다.
+
+| 컴퓨터 | 파일 이름 |
+|---|---|
+| Mac (Apple Silicon) | `gpstag-macos-apple-silicon.tar.gz` |
+| Mac (Intel) | `gpstag-macos-intel.tar.gz` |
+| Linux (x64) | `gpstag-linux-x64.tar.gz` |
+| Linux (ARM64) | `gpstag-linux-arm64.tar.gz` |
+
+첫 줄의 파일 이름을 고른 것으로 바꿔 실행합니다.
+
+```sh
+curl -fL https://github.com/diopterme/gpstag/releases/latest/download/gpstag-macos-apple-silicon.tar.gz | tar xz gpstag
+sudo mkdir -p /usr/local/bin
+sudo mv gpstag /usr/local/bin/
+```
+
+브라우저로 받은 파일을 macOS가 막으면, 압축을 푼 폴더에서 `xattr -d com.apple.quarantine gpstag`를 한 번 실행합니다.
+
+### 직접 내려받기 (Windows x64)
+
+PowerShell에서 실행합니다.
+
+```powershell
+curl.exe -fLo gpstag.zip https://github.com/diopterme/gpstag/releases/latest/download/gpstag-windows-x64.zip
+tar -xf gpstag.zip -C "$env:LOCALAPPDATA\Microsoft\WindowsApps" gpstag.exe
+```
+
+### 소스에서 설치
+
+최신 안정 버전의 [Rust](https://rustup.rs)와 C 컴파일러가 필요합니다.
 
 ```sh
 cargo install --locked --git https://github.com/diopterme/gpstag
 ```
 
-업데이트할 때는 같은 명령을 다시 실행합니다. 삭제는 `cargo uninstall gpstag`입니다. 설정(`~/.config/gpstag`)은 남으므로 필요 없으면 직접 지웁니다.
+### 업데이트와 삭제
+
+| 설치 방법 | 업데이트 | 삭제 |
+|---|---|---|
+| Homebrew | `brew upgrade gpstag` | `brew uninstall gpstag` |
+| 직접 내려받기 | 설치 명령을 다시 실행 | 설치한 `gpstag` 파일을 삭제 |
+| 소스 | 설치 명령을 다시 실행 | `cargo uninstall gpstag` |
+
+설정(`~/.config/gpstag`)은 남습니다. 필요 없으면 직접 지웁니다.
 
 ## 빠른 시작
 

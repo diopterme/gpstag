@@ -130,7 +130,7 @@ fn backup_option_keeps_the_original_sidecar() {
         &[
             "-XMP-exif:GPSLatitude=1",
             "-XMP-exif:GPSLongitude=2",
-            "-XMP-dc:Title=제목",
+            "-XMP-dc:Title=kept",
         ],
         &sidecar,
     );
@@ -141,7 +141,7 @@ fn backup_option_keeps_the_original_sidecar() {
     assert_eq!(code, 0, "{out}");
     assert!(out.contains("WRITE_UPDATE"), "{out}");
     assert_eq!(lat(&sidecar), "15");
-    assert_eq!(exiftool(&["-s3", "-XMP-dc:Title"], &sidecar), "제목");
+    assert_eq!(exiftool(&["-s3", "-XMP-dc:Title"], &sidecar), "kept");
     let backup = fs::read_dir(env.photos().join(".bak"))
         .unwrap()
         .next()
@@ -155,7 +155,7 @@ fn single_file_without_backup_by_default() {
     let env = Env::new();
     photo(&env.photos(), "a.ARW", &TAKEN);
     let other = photo(&env.photos(), "b.jpg", &TAKEN);
-    exiftool(&["-XMP-dc:Title=제목"], &env.photos().join("a.xmp"));
+    exiftool(&["-XMP-dc:Title=kept"], &env.photos().join("a.xmp"));
     let (code, out) = env.with_track(&["a.ARW"]);
     assert_eq!(code, 0, "{out}");
     assert!(!env.photos().join(".bak").exists());

@@ -1,0 +1,83 @@
+# main 에 올리면 모든 운영체제에서 테스트하고, v0.1.0 같은 태그를 올리면 릴리즈까지 만든다.
+name: release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { name: macos-apple-silicon, os: macos-26, target: aarch64-apple-darwin }
+          - { name: macos-intel, os: macos-26-intel, target: x86_64-apple-darwin }
+          # musl 은 Linux 종류와 버전에 상관없이 실행된다.
+          - { name: linux-x64, os: ubuntu-24.04, target: x86_64-unknown-linux-musl }
+          - { name: linux-arm64, os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+          - { name: windows-x64, os: windows-2025, target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      # Windows 에서 Visual C++ 재배포 패키지 없이 실행되게 한다.
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: rustup update stable && rustup default stable && rustup target add ${{ matrix.target }}
+      - name: 테스트에 필요한 exiftool 설치
+        run: |
+          case "$RUNNER_OS" in
+            macOS) brew install exiftool ;;
+            # musl-tools 는 암호화 라이브러리(aws-lc)의 C 코드를 musl 용으로 빌드할 때 쓴다.
+            Linux) sudo apt-get update && sudo apt-get install -y libimage-exiftool-perl musl-tools ;;
+            Windows) choco install exiftool -y --no-progress ;;
+          esac
+      - run: cargo test --locked --target ${{ matrix.target }}
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: 압축
+        run: |
+          mkdir dist
+          cp LICENSE README.md dist/
+          cd dist
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp ../target/${{ matrix.target }}/release/gpstag.exe .
+            7z a ../gpstag-${{ matrix.name }}.zip .
+          else
+            cp ../target/${{ matrix.target }}/release/gpstag .
+            tar czf ../gpstag-${{ matrix.name }}.tar.gz LICENSE README.md gpstag
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: gpstag-${{ matrix.name }}.*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 태그와 Cargo.toml 버전 비교
+        run: grep -qx "version = \"${TAG#v}\"" Cargo.toml
+      - uses: actions/download-artifact@v8
+        with:
+          path: assets
+          merge-multiple: true
+      - run: .github/formula.sh "$GITHUB_REPOSITORY" "$TAG" assets > gpstag.rb
+      - run: gh release create "$TAG" assets/* gpstag.rb --verify-tag --generate-notes
